@@ -5,3 +5,9 @@ venv/
 logs/
 *.pyc
 .DS_Store
+__pycache__/
+.idea/
+.pytest_cache/
+Icon?
+checkpoints/
+*.tmp
