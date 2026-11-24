@@ -107,7 +107,7 @@ def load_net(checkpoint: str | Path | None = None, device: torch.device | str = 
     if checkpoint is None:
         net.load_for_testing(REPO_ROOT)
     else:
-        net.load_state_dict(torch.load(checkpoint, map_location="cpu", weights_only=True))
+        net.load(checkpoint)
     net.eval()
     for p in net.parameters():
         p.requires_grad_(False)
@@ -115,13 +115,15 @@ def load_net(checkpoint: str | Path | None = None, device: torch.device | str = 
 
 
 def build_loader(split: str = "val", data_dir: str | Path = DEFAULT_DATA_DIR, val_size: int = 5000,
-                 split_seed: int = 0, batch_size: int = 500, device: torch.device | str = "cpu"):
-    """Loader over the fixed validation split, or over the CIFAR-10 test split (final reporting only)."""
+                 split_seed: int = 0, batch_size: int = 500, device: torch.device | str = "cpu",
+                 offset: int = 0):
+    """Loader over the validation split (skipping the first `offset` images, used for checkpoint selection) or the test split."""
     if split == "val":
         images, labels = load_cifar10(data_dir, train=True)
         _, idx = make_split(len(labels), val_size, split_seed)
+        idx = idx[offset:]
         images, labels = images[idx], labels[idx]
-        info = {"split": "val", "val_size": val_size, "split_seed": split_seed,
+        info = {"split": "val", "val_size": val_size, "split_seed": split_seed, "offset": offset,
                 "hash": split_fingerprint(idx)}
     else:
         images, labels = load_cifar10(data_dir, train=False)
@@ -141,13 +143,14 @@ def main() -> None:
     p.add_argument("--device", default="auto")
     p.add_argument("--data-dir", default=str(DEFAULT_DATA_DIR))
     p.add_argument("--out", default=None)
+    p.add_argument("--offset", type=int, default=0)
     args = p.parse_args()
 
     if args.split == "test":
         print("WARNING: test split. Use it for calibration and final reporting only, never for tuning.")
     device = get_device(args.device)
     set_seed(args.seed)
-    loader, info = build_loader(args.split, args.data_dir, batch_size=args.batch_size, device=device)
+    loader, info = build_loader(args.split, args.data_dir, batch_size=args.batch_size, device=device, offset=args.offset)
     net = load_net(args.checkpoint, device)
     res = run_protocol(net, loader, args.protocol, n_draws=args.draws, max_n=args.n, seed=args.seed)
 
@@ -159,8 +162,10 @@ def main() -> None:
               f"{a['seconds']:.1f}s, violation={a['violation']:.1e})")
     print(f"score (sum of attacked accuracies): {res['score_sum']:.2f}")
 
-    stem = Path(args.checkpoint).stem if args.checkpoint else "default"
-    out = args.out or RESULTS_DIR / "eval" / f"{stem}_{args.protocol}_{args.split}_seed{args.seed}.json"
+    ckpt = Path(args.checkpoint) if args.checkpoint else None
+    stem = "default" if ckpt is None else (
+        f"{ckpt.parent.name}_{ckpt.stem}" if ckpt.stem in ("best", "last") else ckpt.stem)
+    out = args.out or RESULTS_DIR / "eval" / f"{stem}_{args.protocol}_{args.split}-off{args.offset}_n{args.n}_seed{args.seed}.json"
     save_json(out, {"meta": run_metadata(args.seed, vars(args), device), "data": info,
                     "libs": attack_library_info(), "results": res})
     print("saved:", out)
