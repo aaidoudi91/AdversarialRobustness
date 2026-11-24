@@ -30,14 +30,14 @@
     },
     "device": "mps",
     "git": {
-      "commit": "4088e1113afbdaef416e3a120ed111b003bafa15",
+      "commit": "015dce4a28134bd427cc8a2758b2561705d853f1",
       "dirty": true
     },
     "numpy": "2.5.5",
     "platform": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
     "python": "3.14.0",
     "seed": 0,
-    "timestamp_utc": "2026-11-18T20:01:15Z",
+    "timestamp_utc": "2026-11-24T17:43:37Z",
     "torch": "2.15.0",
     "torch_cuda": null
   },
@@ -48,7 +48,7 @@
         "attack": "pgd",
         "eps": 0.5,
         "n": 1000,
-        "seconds": 0.1886441707611084,
+        "seconds": 0.1853179931640625,
         "sem": 1.3929286594259729,
         "steps": 10,
         "violation": 5.960464477539063e-08
@@ -58,7 +58,7 @@
         "attack": "pgd",
         "eps": 0.03,
         "n": 1000,
-        "seconds": 0.24002408981323242,
+        "seconds": 0.22786283493041992,
         "sem": 0.7743640226919289,
         "steps": 10,
         "violation": 1.862645149230957e-09
