@@ -10,4 +10,4 @@ __pycache__/
 .pytest_cache/
 Icon?
 checkpoints/
-*.tmp
+*.tmplogs/
