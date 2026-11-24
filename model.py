@@ -1,28 +1,25 @@
-#!/usr/bin/env python3 
+#!/usr/bin/env python3
+"""CIFAR-10 classifier with architecture stored in the checkpoint; inputs in [0, 1], log-probability outputs."""
+
 import os
-import argparse
+
 import torch
-import torchvision
-import numpy as np
 import torch.nn as nn
 import torch.nn.functional as F
-import torch.optim as optim
-import torch.utils.data
-import torchvision.transforms as transforms
+
+CIFAR_MEAN = (0.4914, 0.4822, 0.4465)
+CIFAR_STD = (0.2470, 0.2435, 0.2616)
+
+ARCHS = {
+    "lenet": {"name": "lenet"},
+    "resnet18": {"name": "preact_resnet", "blocks": [2, 2, 2, 2], "width": 64, "normalize": True},
+    "resnet18-w32": {"name": "preact_resnet", "blocks": [2, 2, 2, 2], "width": 32, "normalize": True},
+    "resnet10-w32": {"name": "preact_resnet", "blocks": [1, 1, 1, 1], "width": 32, "normalize": True},
+}
 
 
-
-use_cuda = torch.cuda.is_available()
-device = torch.device("cuda" if use_cuda else "cpu")
-
-valid_size = 1024 
-batch_size = 32 
-
-'''Basic neural network architecture (from pytorch doc).'''
-class Net(nn.Module):
-
-    model_file="models/default_model.pth"
-    '''This file will be loaded to test your model. Use --model-file to load/store a different model.'''
+class LeNet(nn.Module):
+    """Original starter network (logits); layer names match the legacy checkpoint."""
 
     def __init__(self):
         super().__init__()
@@ -32,176 +29,132 @@ class Net(nn.Module):
         self.fc1 = nn.Linear(16 * 5 * 5, 120)
         self.fc2 = nn.Linear(120, 84)
         self.fc3 = nn.Linear(84, 10)
-        
+
     def forward(self, x):
         x = self.pool(F.relu(self.conv1(x)))
         x = self.pool(F.relu(self.conv2(x)))
         x = torch.flatten(x, 1)
         x = F.relu(self.fc1(x))
         x = F.relu(self.fc2(x))
-        x = self.fc3(x)
-        x = F.log_softmax(x, dim=1)
-        return x
+        return self.fc3(x)
+
+
+class PreActBlock(nn.Module):
+    """Pre-activation basic residual block (BN-ReLU-conv twice)."""
+
+    def __init__(self, in_planes, planes, stride):
+        super().__init__()
+        self.bn1 = nn.BatchNorm2d(in_planes)
+        self.conv1 = nn.Conv2d(in_planes, planes, 3, stride, 1, bias=False)
+        self.bn2 = nn.BatchNorm2d(planes)
+        self.conv2 = nn.Conv2d(planes, planes, 3, 1, 1, bias=False)
+        self.shortcut = None
+        if stride != 1 or in_planes != planes:
+            self.shortcut = nn.Conv2d(in_planes, planes, 1, stride, bias=False)
+
+    def forward(self, x):
+        out = F.relu(self.bn1(x))
+        shortcut = self.shortcut(out) if self.shortcut is not None else x
+        out = self.conv1(out)
+        out = self.conv2(F.relu(self.bn2(out)))
+        return out + shortcut
+
+
+class PreActResNet(nn.Module):
+    """PreAct ResNet for 32x32 inputs; width is the number of channels of the first stage."""
+
+    def __init__(self, blocks=(2, 2, 2, 2), width=64, num_classes=10):
+        super().__init__()
+        self.conv1 = nn.Conv2d(3, width, 3, 1, 1, bias=False)
+        layers, in_planes = [], width
+        for i, n in enumerate(blocks):
+            planes = width * 2 ** i
+            for j in range(n):
+                layers.append(PreActBlock(in_planes, planes, 2 if (i > 0 and j == 0) else 1))
+                in_planes = planes
+        self.layers = nn.Sequential(*layers)
+        self.bn = nn.BatchNorm2d(in_planes)
+        self.fc = nn.Linear(in_planes, num_classes)
+
+    def forward(self, x):
+        out = F.relu(self.bn(self.layers(self.conv1(x))))
+        return self.fc(F.adaptive_avg_pool2d(out, 1).flatten(1))
+
+
+def build_backbone(arch):
+    """Create the logit-producing network described by an architecture dict."""
+    if arch["name"] == "lenet":
+        return LeNet()
+    if arch["name"] == "preact_resnet":
+        return PreActResNet(tuple(arch["blocks"]), arch["width"])
+    raise ValueError("unknown architecture: {}".format(arch["name"]))
+
+
+class Net(nn.Module):
+    """Classifier used by the evaluator: backbone + optional input normalisation + log_softmax."""
+
+    model_file = "models/default_model.pth"
+    '''This file will be loaded to test your model.'''
+
+    def __init__(self, arch=None):
+        super().__init__()
+        self.register_buffer("mean", torch.tensor(CIFAR_MEAN).view(1, 3, 1, 1), persistent=False)
+        self.register_buffer("std", torch.tensor(CIFAR_STD).view(1, 3, 1, 1), persistent=False)
+        self._set_arch(dict(arch) if arch is not None else dict(ARCHS["lenet"]))
+
+    def _set_arch(self, arch):
+        self.arch = arch
+        self.backbone = build_backbone(arch)
+
+    def forward(self, x):
+        if self.arch.get("normalize", False):
+            x = (x - self.mean) / self.std
+        return F.log_softmax(self.backbone(x), dim=1)
 
     def save(self, model_file):
-        '''Helper function, use it to save the model weights after training.'''
+        '''Save architecture and CPU weights.'''
+        model_file = os.fspath(model_file)
         os.makedirs(os.path.dirname(os.path.abspath(model_file)), exist_ok=True)
-        torch.save(self.state_dict(), model_file)
+        state = {k: v.detach().cpu() for k, v in self.state_dict().items()}
+        torch.save({"arch": self.arch, "state_dict": state}, model_file)
 
     def load(self, model_file):
-        self.load_state_dict(torch.load(model_file, map_location="cpu", weights_only=True))
+        '''Load a checkpoint; rebuild the network if its architecture differs. Legacy LeNet files are supported.'''
+        ckpt = torch.load(model_file, map_location="cpu", weights_only=True)
+        if isinstance(ckpt, dict) and "arch" in ckpt and "state_dict" in ckpt:
+            arch, state = ckpt["arch"], ckpt["state_dict"]
+        else:
+            arch = dict(ARCHS["lenet"])
+            state = {(k if k.startswith("backbone.") else "backbone." + k): v for k, v in ckpt.items()}
+        if arch != self.arch:
+            device, was_training = next(self.parameters()).device, self.training
+            self._set_arch(dict(arch))
+            self.to(device)
+            self.train(was_training)
+        self.load_state_dict(state)
 
-        
     def load_for_testing(self, project_dir='./'):
-        '''This function will be called automatically before testing your
-           project, and will load the model weights from the file
-           specify in Net.model_file.
-           
-           You must not change the prototype of this function. You may
-           add extra code in its body if you feel it is necessary, but
-           beware that paths of files used in this function should be
-           refered relative to the root of your project directory.
-        '''        
+        '''Called by the evaluator before testing; paths are relative to the project root. Do not change the prototype.'''
         self.load(os.path.join(project_dir, Net.model_file))
 
 
-
-def train_model(net, train_loader, pth_filename, num_epochs):
-    '''Basic training function (from pytorch doc.)'''
-    print("Starting training")
-    criterion = nn.NLLLoss()
-    optimizer = optim.SGD(net.parameters(), lr=0.001, momentum=0.9)
-
-    for epoch in range(num_epochs):  # loop over the dataset multiple times
-
-        running_loss = 0.0
-        for i, data in enumerate(train_loader, 0):
-            # get the inputs; data is a list of [inputs, labels]
-            inputs, labels = data[0].to(device), data[1].to(device)
-
-            # zero the parameter gradients
-            optimizer.zero_grad()
-
-            # forward + backward + optimize
-            outputs = net(inputs)
-            loss = criterion(outputs, labels)
-            loss.backward()
-            optimizer.step()
-
-            # print statistics
-            running_loss += loss.item()
-            if i % 500 == 499:    # print every 2000 mini-batches
-                print('[%d, %5d] loss: %.3f' %
-                      (epoch + 1, i + 1, running_loss / 500))
-                running_loss = 0.0
-
-    net.save(pth_filename)
-    print('Model saved in {}'.format(pth_filename))
-
-def test_natural(net, test_loader):
-    '''Basic testing function.'''
-
-    net.eval()
-    correct = 0
-    total = 0
-    # since we're not training, we don't need to calculate the gradients for our outputs
-    with torch.no_grad():
-        for i,data in enumerate(test_loader, 0):
-            images, labels = data[0].to(device), data[1].to(device)
-            # calculate outputs by running images through the network
-            outputs = net(images)
-            # the class with the highest energy is what we choose as prediction
-            _, predicted = torch.max(outputs.data, 1)
-            total += labels.size(0)
-            correct += (predicted == labels).sum().item()
-
-    if not total:
-        raise ValueError("Cannot evaluate an empty data loader")
-    return 100 * correct / total
-
-def get_train_loader(dataset, valid_size=1024, batch_size=32):
-    '''Split dataset into [train:valid] and return a DataLoader for the training part.'''
-
-    indices = list(range(len(dataset)))
-    train_sampler = torch.utils.data.SubsetRandomSampler(indices[valid_size:])
-    train = torch.utils.data.DataLoader(dataset, sampler=train_sampler, batch_size=batch_size)
-
-    return train
-
-def get_validation_loader(dataset, valid_size=1024, batch_size=32):
-    '''Split dataset into [train:valid] and return a DataLoader for the validation part.'''
-
-    indices = list(range(len(dataset)))
-    valid_sampler = torch.utils.data.SubsetRandomSampler(indices[:valid_size])
-    valid = torch.utils.data.DataLoader(dataset, sampler=valid_sampler, batch_size=batch_size)
-
-    return valid
-
-def main():
-
-    #### Parse command line arguments 
-    parser = argparse.ArgumentParser()
-    parser.add_argument("--model-file", default=Net.model_file,
-                        help="Name of the file used to load or to sore the model weights."\
-                        "If the file exists, the weights will be load from it."\
-                        "If the file doesn't exists, or if --force-train is set, training will be performed, "\
-                        "and the model weights will be stored in this file."\
-                        "Warning: "+Net.model_file+" will be used for testing (see load_for_testing()).")
-    parser.add_argument('-f', '--force-train', action="store_true",
-                        help="Force training even if model file already exists"\
-                             "Warning: previous model file will be erased!).")
-    parser.add_argument('-e', '--num-epochs', type=int, default=10,
-                        help="Set the number of epochs during training")
-    parser.add_argument("--data-dir", default=os.environ.get("DATALAB_DATA", "./data"))
-    parser.add_argument("--batch-size", type=int, default=32)
-    parser.add_argument("--valid-size", type=int, default=1024)
-    parser.add_argument("--seed", type=int, default=0)
-    parser.add_argument("--device", choices=["auto", "cpu", "cuda"], default="auto")
-    parser.add_argument("--download", action="store_true", help="Allow CIFAR-10 download (prepare data before the compute job).")
-    args = parser.parse_args()
-    if args.batch_size < 1 or args.valid_size < 1 or args.num_epochs < 1:
-        parser.error("batch-size, valid-size and num-epochs must be positive")
-    global device
-    device = torch.device("cuda" if args.device == "auto" and torch.cuda.is_available() else "cpu" if args.device == "auto" else args.device)
-    torch.manual_seed(args.seed)
-    np.random.seed(args.seed)
-
-
-    #### Create model and move it to whatever device is available (gpu/cpu)
-    net = Net()
-    net.to(device)
-
-    #### Model training (if necessary)
-    if not os.path.exists(args.model_file) or args.force_train:
-        print("Training model")
-        print(args.model_file)
-
-        train_transform = transforms.Compose([transforms.ToTensor()]) 
-        cifar = torchvision.datasets.CIFAR10(args.data_dir, download=args.download, transform=train_transform)
-        train_loader = get_train_loader(cifar, args.valid_size, batch_size=args.batch_size)
-        train_model(net, train_loader, args.model_file, args.num_epochs)
-        print("Model save to '{}'.".format(args.model_file))
-
-    #### Model testing
-    print("Testing with model from '{}'. ".format(args.model_file))
-
-    # Note: You should not change the transform applied to the
-    # validation dataset since, it will be the only transform used
-    # during final testing.
-    cifar = torchvision.datasets.CIFAR10(args.data_dir, download=args.download, transform=transforms.ToTensor())
-    valid_loader = get_validation_loader(cifar, args.valid_size, batch_size=args.batch_size)
-
-    net.load(args.model_file)
-
-    acc = test_natural(net, valid_loader)
-    print("Model natural accuracy (valid): {}".format(acc))
-
-    if args.model_file != Net.model_file:
-        print("Warning: '{0}' is not the default model file, "\
-              "it will not be the one used for testing your project. "\
-              "If this is your best model, "\
-              "you should rename/link '{0}' to '{1}'.".format(args.model_file, Net.model_file))
-
 if __name__ == "__main__":
-    main()
+    import tempfile
 
+    for name, arch in ARCHS.items():
+        net = Net(arch).eval()
+        x = torch.rand(4, 3, 32, 32, requires_grad=True)
+        out = net(x)
+        out.sum().backward()
+        ok = tuple(out.shape) == (4, 10) and bool(out.isfinite().all()) and bool(x.grad.isfinite().all())
+        with tempfile.TemporaryDirectory() as tmp:
+            path = os.path.join(tmp, Net.model_file)
+            net.save(path)
+            fresh = Net()
+            fresh.load_for_testing(tmp)
+            fresh.eval()
+            same = bool(torch.allclose(net(x), fresh(x), atol=1e-6))
+            size = os.path.getsize(path) / 1e6
+        n_params = sum(p.numel() for p in net.parameters())
+        print("{:13s} params={:>9,d} ckpt={:6.1f}MB forward/grad ok={} roundtrip ok={}".format(
+            name, n_params, size, ok, same))

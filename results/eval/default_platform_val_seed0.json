@@ -1,0 +1,80 @@
+{
+  "data": {
+    "hash": "7bb25a696a60",
+    "split": "val",
+    "split_seed": 0,
+    "val_size": 5000
+  },
+  "libs": {
+    "torchattacks": "3.5.1"
+  },
+  "meta": {
+    "argv": [
+      "/Users/aaronaidoudi/Downloads/DLab A3/utils/evaluate.py",
+      "--protocol",
+      "platform",
+      "--n",
+      "1000"
+    ],
+    "config": {
+      "batch_size": 500,
+      "checkpoint": null,
+      "data_dir": "/Users/aaronaidoudi/Downloads/DLab A3/data",
+      "device": "auto",
+      "draws": 5,
+      "n": 1000,
+      "out": null,
+      "protocol": "platform",
+      "seed": 0,
+      "split": "val"
+    },
+    "device": "mps",
+    "git": {
+      "commit": "4088e1113afbdaef416e3a120ed111b003bafa15",
+      "dirty": true
+    },
+    "numpy": "2.5.5",
+    "platform": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+    "python": "3.14.0",
+    "seed": 0,
+    "timestamp_utc": "2026-11-18T20:02:42Z",
+    "torch": "2.15.0",
+    "torch_cuda": null
+  },
+  "results": {
+    "attacks": {
+      "l2": {
+        "accuracy": 25.6,
+        "attack": "apgd-ce",
+        "eot_iter": 5,
+        "eps": 0.5,
+        "n": 1000,
+        "restarts": 1,
+        "seconds": 5.518605947494507,
+        "sem": 1.3807775152234196,
+        "steps": 100,
+        "violation": 2.384185791015625e-07
+      },
+      "linf": {
+        "accuracy": 6.0,
+        "attack": "apgd-ce",
+        "eot_iter": 5,
+        "eps": 0.03,
+        "n": 1000,
+        "restarts": 1,
+        "seconds": 6.020529747009277,
+        "sem": 0.7513751157474915,
+        "steps": 100,
+        "violation": 1.862645149230957e-09
+      }
+    },
+    "n_draws": 5,
+    "natural": {
+      "accuracy": 54.300000000000004,
+      "n": 1000,
+      "sem": 1.5760691590136384
+    },
+    "protocol": "platform",
+    "score_sum": 31.6
+  }
+}
