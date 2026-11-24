@@ -1,0 +1,82 @@
+{
+  "data": {
+    "hash": "5c8eec18b897",
+    "offset": 1000,
+    "split": "val",
+    "split_seed": 0,
+    "val_size": 5000
+  },
+  "libs": {
+    "torchattacks": "3.5.1"
+  },
+  "meta": {
+    "argv": [
+      "/Users/aaronaidoudi/Downloads/DLab A3/utils/sweep.py",
+      "--arch",
+      "resnet18-w32",
+      "--objectives",
+      "fgsm-rs",
+      "--seeds",
+      "0",
+      "1",
+      "2",
+      "--epochs",
+      "30",
+      "--eval-n",
+      "2000"
+    ],
+    "config": {
+      "checkpoint": "/Users/aaronaidoudi/Downloads/DLab A3/checkpoints/resnet18-w32_fgsm-rs_linf_e30_lr0.05_s2/best.pth",
+      "n": 2000,
+      "protocol": "platform"
+    },
+    "device": "mps",
+    "git": {
+      "commit": "09759497dc9c2d048f1a7a2450821fc529541e68",
+      "dirty": false
+    },
+    "numpy": "2.5.5",
+    "platform": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+    "python": "3.14.0",
+    "seed": 2,
+    "timestamp_utc": "2026-11-24T20:16:23Z",
+    "torch": "2.15.0",
+    "torch_cuda": null
+  },
+  "results": {
+    "attacks": {
+      "l2": {
+        "accuracy": 58.85,
+        "attack": "apgd-ce",
+        "eot_iter": 5,
+        "eps": 0.5,
+        "n": 2000,
+        "restarts": 1,
+        "seconds": 233.8263819217682,
+        "sem": 1.1006563824537312,
+        "steps": 100,
+        "violation": 1.7881393432617188e-07
+      },
+      "linf": {
+        "accuracy": 42.0,
+        "attack": "apgd-ce",
+        "eot_iter": 5,
+        "eps": 0.03,
+        "n": 2000,
+        "restarts": 1,
+        "seconds": 233.01185727119446,
+        "sem": 1.103906384007427,
+        "steps": 100,
+        "violation": 1.862645149230957e-09
+      }
+    },
+    "n_draws": 5,
+    "natural": {
+      "accuracy": 79.60000000000001,
+      "n": 2000,
+      "sem": 0.901291386334925
+    },
+    "protocol": "platform",
+    "score_sum": 100.85
+  }
+}
