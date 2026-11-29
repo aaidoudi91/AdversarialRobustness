@@ -17,7 +17,7 @@ Means over three seeds. The score sums the two attacked accuracies. APGD-CE uses
 
 ![Collapse fraction by perturbation norm and by gradient-aligned step minus noise](report/figures/fig_mechanism.png)
 
-[Main-grid results](results/co/co_configs.csv) · [Confirmation results](results/co/decouple_cells.csv) · [Pre-registration](report/prereg_decouple.md)
+[Main-grid results](results/co/co_configs.csv) · [Confirmation results](results/co/decouple_cells.csv)
 
 ## Implementation
 
