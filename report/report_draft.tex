@@ -29,7 +29,7 @@
 \vspace{0.4cm}
 {\large Noise versus perturbation size in single-step adversarial training\par}
 \vspace{2cm}
-{\large Antoine Delacour \quad Gaspard Malhomme \quad Aaron \todo{nom}\par}
+{\large Antoine Delacour \quad Gaspard Malhomme \quad Aaron Aidoudi\par}
 \vspace{0.5cm}
 {Master IASD, PSL -- December 2026\par}
 \vfill
@@ -219,6 +219,9 @@ while the last checkpoint of 70 of the 83 collapsed runs scores exactly 0. Secon
 recover to at least 75\,\% of the pre-collapse PGD accuracy, mostly near the boundary (3 of 5 at
 $k=1.25\eps$ without projection). Far from the boundary, collapse is permanent (76 runs are still collapsed
 at epoch 60).
+
+\paragraph{Submitted model and calibration.}
+The model submitted to the platform is a separate baseline, not one of the 144 runs: the same ResNet-18 (width 32) trained for 30 epochs with FGSM-RS ($k=\eps$, $\alpha=1.25\eps$, projection) under a one-cycle triangular learning rate (peak 0.05, decay to 0), with the checkpoint selected as above. Over three seeds it scores $100.6\pm0.3$ on 2,000 other validation images (clean $78.6\pm0.9$, $\ell_\infty$ $42.4\pm0.4$, $\ell_2$ $58.1\pm0.7$). The deposited checkpoint (seed 0) scores 100.4 on the platform test split (clean 78.7, $\ell_\infty$ 42.5, $\ell_2$ 57.9). Our local APGD-CE evaluation was calibrated against the platform on the starter model (local 31.10, platform 31.23). The best cell of the grid scores 96.3; the two numbers differ in schedule (constant versus triangular), training length (60 versus 30 epochs) and evaluation images, so we do not attribute the gap to a single factor.
 
 \begin{figure}[t]
 \centering
