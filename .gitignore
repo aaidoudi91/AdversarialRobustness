@@ -12,3 +12,11 @@ Icon?
 checkpoints/
 *.tmplogs/
 .pylib/
+*.py[cod]
+/data/
+/logs/
+/checkpoints/
+/models/*.pth
+*.tmp
+*.tmplogs/
+report/

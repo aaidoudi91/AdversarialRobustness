@@ -1,131 +1,79 @@
-# DataLab A3 — Training robust neural networks
+# Why Does Random Initialization Prevent Catastrophic Overfitting?
 
-CIFAR-10 starter for the IASD DataLab course. The starter retains the original
-small convolutional network and checkpoint interface. The objective is to study
-and improve robustness through well-controlled experiments.
+Single-step adversarial training is fast, but its robustness to multi-step attacks can collapse within a fraction of an epoch. We varied the random-start radius and the projection onto the perturbation budget in FGSM-RS and N-FGSM, using CIFAR-10 and a width-32 PreAct ResNet-18. The study measures how the gradient-aligned step and the noise retained in the perturbation affect collapse.
 
-## Submission contract
+## Key results
 
-Keep `model.py` at the repository root and expose a `torch.nn.Module` subclass
-called `Net`, constructible with no arguments. Keep this method signature:
+- **Noise delayed collapse even as perturbations grew.** Without projection, at a step size of 1.5 ε, the median collapse time rose from 6.0 epochs at zero noise to 23.0 at a radius of 1.25 ε. At radii of 1.75–2 ε, none of 10 runs collapsed within 60 epochs.
+- **A simple rule transferred to unseen step sizes.** The difference `m − s` between the gradient-aligned mean step and the noise standard deviation gave a 50% collapse boundary near 0.69 on the 144-run main grid. The frozen rule correctly classified 49 of 57 runs (86%) on a pre-registered grid. At the smallest step, `m = 0.75`, all runs remained stable through epoch 60.
+- **The best main-grid cell scored 96.3.** N-FGSM with step and noise radius both equal to 1.25 ε reached 43.4% ℓ∞ and 52.9% ℓ₂ APGD-CE accuracy on held-out validation images.
 
-```python
-def load_for_testing(self, project_dir='./'):
-    ...
-```
+| Main-grid setup, step and radius 1.25 ε | Clean | ℓ∞ APGD-CE | ℓ₂ APGD-CE | Score |
+|---|---:|---:|---:|---:|
+| N-FGSM, no projection | 68.6% | 43.4% | 52.9% | 96.3 |
+| FGSM-RS, projected | 74.9% | 38.0% | 52.2% | 90.2 |
 
-The evaluator constructs `Net()`, moves it to the evaluation device, then calls
-`load_for_testing(project_dir=...)`. All checkpoint paths must be relative to
-that directory. The default checkpoint is `models/default_model.pth`; commit the
-selected checkpoint, not the dataset. A custom training checkpoint is not selected
-automatically by the evaluator.
+Means over three seeds. The score sums the two attacked accuracies. APGD-CE uses 100 iterations and budgets of 0.03 (ℓ∞) and 0.5 (ℓ₂). Checkpoints are selected by PGD-10 on 1,000 validation images and evaluated on 1,000 separate validation images.
 
-`forward` receives floating-point images with shape `(N, 3, 32, 32)` and pixel
-values in `[0, 1]`, produced by `ToTensor()` without external normalisation.
-Return finite class scores with shape `(N, 10)`. The baseline returns
-log-probabilities. Keep the input differentiable so gradient-based attacks can be
-computed; apply any required normalisation inside your model. Do not rely on
-absolute paths, network access or the caller's current working directory.
+![Collapse fraction by perturbation norm and by gradient-aligned step minus noise](report/figures/fig_mechanism.png)
 
-## Local environment and baseline
+[Main-grid results](results/summary/co_configs.csv) · [Confirmation results](results/summary/decouple_cells.csv) · [Pre-registration](report/prereg_decouple.md)
+
+## Implementation
+
+- `model.py` implements the CIFAR-10 classifier and the course checkpoint interface.
+- `utils/data.py` builds the fixed 45,000/5,000 training/validation split and seeded batches.
+- `utils/attacks.py` implements FGSM and PGD and wraps APGD-CE.
+- `utils/co_train.py` runs one grid entry, logs PGD-5 probes and gradient alignment, and saves checkpoints.
+- `utils/co_analyze.py` summarizes runs. `utils/co_figures.py` applies the sustained-collapse rule and generates the figures, tables, and statistical output.
+- `utils/train.py`, `utils/sweep.py`, and `utils/evaluate.py` handle baseline training and checkpoint evaluation.
+
+## Validation
+
+Three CPU tests cover output shape and finite input gradients, checkpoint save/load from an explicit project directory, and accuracy aggregation including a short final batch. The tests use synthetic inputs. `test_project.py` is a separate clean-accuracy CLI for the course checkpoint interface.
+
+## Reproduce
+
+From the repository root, use a Python environment with a compatible PyTorch and torchvision build.
 
 ```bash
 python3 -m venv .venv
 source .venv/bin/activate
 python -m pip install -r requirements.txt
+python -m unittest discover -s tests -v
+```
+
+**Train from scratch.** Use a fresh checkout for this step. Completed JSON logs cause the trainer to skip matching runs. Download CIFAR-10 before launching jobs.
+
+```bash
 python scripts/download_data.py --data-dir ./data
-python model.py --device cpu --data-dir ./data
-# Force a new training run (this replaces the selected checkpoint):
-python model.py --force-train --num-epochs 10 --data-dir ./data
-python test_project.py . --data-dir ./data --num-samples 5
+python -m utils.co_train --grid smoke --index 0 --device cpu --data-dir ./data
+
+# Main grid: 90 runs at 1.5 ε and 54 runs at 1.25 ε
+for i in $(seq 0 89); do
+  python -m utils.co_train --grid full --index "$i" --device cuda --data-dir ./data
+done
+for i in $(seq 0 53); do
+  python -m utils.co_train --grid full125 --index "$i" --device cuda --data-dir ./data
+done
+
+# Pre-registered grid: 57 runs
+for i in $(seq 0 56); do
+  python -m utils.co_train --grid decouple --index "$i" --device cuda --data-dir ./data
+done
 ```
 
-`--download` is also accepted by `model.py` and `test_project.py` when downloads
-are appropriate. Compute jobs should use data downloaded in advance. The baseline
-uses the first 1,024 examples of the **training split** for local validation;
-the platform uses the separate CIFAR-10 test split. Do not tune on test labels.
-Local and platform values need not match.
+The main grid uses seeds 0–4 at step 1.5 ε and 0–2 at step 1.25 ε. The confirmation grid uses seeds 0–2. The split seed is 0 throughout. The main grid took about 50 GPU-hours on the Polytechnique teaching cluster. `scripts/co_pack_submit_x.sh` and `scripts/co_pack_x.sbatch` are the Slurm launchers.
 
-The local test measures natural accuracy only; it does **not** demonstrate
-adversarial robustness. Randomised models can use `--num-samples` to average
-correct predictions over repeated forward calls. This is not a majority vote.
+## Limitations
 
-Test from another directory using absolute paths:
+The study uses one dataset, one architecture, and one ℓ∞ training budget. The main and confirmation grids use a constant learning rate, 3–5 seeds per setting, and a 60-epoch horizon. The collapse rule is based on PGD-5 probes over 256 images. The analytical step and noise statistics omit pixel clipping, and the fitted boundary has a small-step exception.
 
-```bash
-project_dir="$PWD"
-cd /tmp
-"$project_dir/.venv/bin/python" "$project_dir/test_project.py" "$project_dir" \
-  --data-dir "$project_dir/data" --device cpu
-```
+## Context
 
-The local natural-accuracy calculation now accumulates every batch, including a
-short final batch. Older versions returned only the final batch's accuracy.
-`net.eval()` is used for evaluation. Old displayed scores should not be treated
-as a numerical reference for this corrected calculation.
+**Authors** — Antoine Delacour, Gaspard Malhomme, Aaron Aidoudi.
 
-## MesoNET / Juliet
+Project for the Data Science Lab course, M2 IASD, Université PSL. Supervised by Alexandre Vérine.
 
-Your account profile must be complete and the teacher must have added you to the
-IASD project. Use your assigned project account; no teacher account is embedded
-in these scripts. Juliet was checked on 11 November 2026: Python 3.9.25 and the
-`mesonet` partition are available. No module command was present in that session.
 
-A separate requirements file reproduces the already tested teaching-demo stack:
-Torch 2.0.1+cu117, torchvision 0.15.2+cu117, NumPy 1.26.4. These pins are **only**
-for that Python 3.9 / CUDA 11.7 environment. Generic `requirements.txt` remains
-unpinned for other supported Python environments; do not use the Juliet pins on
-Python 3.13. Use an appropriate official PyTorch build if the cluster changes.
-
-```bash
-# On Juliet, after copying/cloning your project:
-bash scripts/setup_env.sh
-export DATALAB_DATA="$PWD/data"  # or a persistent data directory you can access
-.venv/bin/python scripts/download_data.py --data-dir "$DATALAB_DATA"
-export DATALAB_ACCOUNT=YOUR_ASSIGNED_PROJECT_ACCOUNT
-bash scripts/submit.sh --num-epochs 10 --batch-size 64
-squeue -u "$USER"
-tail -f logs/datalab-a3-JOBID.out
-```
-
-The example requests one GPU, four CPU cores, 8 GiB RAM and 30 minutes. Adjust the
-request to your measured workload and allocation; it is not a runtime guarantee.
-The wrapper creates `logs/` **before** submitting. `DATALAB_VENV` and
-`DATALAB_PYTHON` may select a different environment/interpreter. For a generic
-installation: `bash scripts/setup_env.sh requirements.txt`.
-
-Optional rsync workflow, from your local project:
-
-```bash
-export DATALAB_REMOTE=juliet:/home/YOUR_ID/datalab-a3
-bash scripts/push.sh
-# Later, retrieve logs without checkpoints or datasets:
-bash scripts/pull.sh
-```
-
-Push excludes data, logs, environments and checkpoints. The initial checkpoint is
-therefore not copied by push; the training job creates it. Retrieve the selected
-checkpoint explicitly before committing it for evaluation. No `--delete` is used.
-
-## Experiments and submission checks
-
-Study one or two ideas thoroughly. Keep seeds, configuration, validation split,
-training cost and checkpoint selection explicit. Compare attack budgets and
-computation fairly, perform ablations, interpret trends and report limitations.
-A weak attack is not proof of robustness. Randomised defences need attacks that
-account for the randomness (EOT).
-
-Before submission, test a fresh clone, verify `load_for_testing` loads the intended
-checkpoint, and run `python -m unittest discover -s tests -v`. The controlled tests
-need only CPU and do not download CIFAR-10 or train a network.
-
-Course deadlines and oral/report requirements are announced on the course site.
-This README does not invent an A3 Classroom link or change the presentation format.
-
-## Starter provenance
-
-Adapted from the original private Master-IASD A3 starter:
-`Master-IASD/data-science-lab-autumn-2025-assignment3-2025-prds_assignment3_base_repos`
-at commit `a4d66cc763897ad462e8fb6cbba27514e3012411`. The original repository and its history are preserved.
-This clean starter contains the original lightweight baseline checkpoint and the
-2026 MesoNET and validation updates, without copying the former LFS history.
+The study builds on Wong, Rice & Kolter, *Fast is better than free* (ICLR 2020), Andriushchenko & Flammarion, *Understanding and improving fast adversarial training* (NeurIPS 2020), and de Jorge et al., *Make some noise* (NeurIPS 2022). Evaluation uses APGD-CE from Croce & Hein (ICML 2020).
