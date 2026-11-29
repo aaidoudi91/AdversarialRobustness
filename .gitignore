@@ -11,3 +11,4 @@ __pycache__/
 Icon?
 checkpoints/
 *.tmplogs/
+.pylib/

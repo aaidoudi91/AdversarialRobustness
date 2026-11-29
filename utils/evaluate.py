@@ -19,6 +19,9 @@ _APGD = {"steps": 100, "restarts": 1, "eot_iter": 5}
 PROTOCOLS = {
     "platform": [("apgd-ce", "linf", 0.03, _APGD), ("apgd-ce", "l2", 0.5, _APGD)],
     "quick": [("pgd", "linf", 0.03, {"steps": 10}), ("pgd", "l2", 0.5, {"steps": 10})],
+    # Same attacks as "platform" without EOT: identical for a deterministic model, 5x cheaper.
+    "platform-det": [("apgd-ce", "linf", 0.03, {**_APGD, "eot_iter": 1}),
+                     ("apgd-ce", "l2", 0.5, {**_APGD, "eot_iter": 1})],
 }
 VIOLATION_TOL = 1e-4
 

@@ -1,0 +1,74 @@
+    alpha   proj     k  n  n_co  co_rate  median_T  n_recovered     m     s  delta_l2  best_linf  best_l2  best_score  best_natural  last_val_pgd
+0    1.25  False  0.00  3     3     1.00      8.66            0  1.25  0.00      1.99      35.90    42.60       78.50         53.80          0.00
+1    1.25  False  0.25  3     3     1.00      9.80            1  1.25  0.14      2.01      39.30    46.83       86.13         58.33          0.00
+2    1.25  False  0.50  3     3     1.00     14.06            2  1.25  0.29      2.06      41.20    50.43       91.63         62.77         14.27
+3    1.25  False  0.75  3     3     1.00     27.84            0  1.25  0.43      2.12      41.07    48.70       89.77         62.63          0.03
+4    1.25  False  1.00  3     1     0.33     60.00            0  1.25  0.58      2.21      43.50    52.47       95.97         68.27         30.20
+5    1.25  False  1.25  3     0     0.00     60.00            0  1.25  0.72      2.31      43.37    52.93       96.30         68.63         45.80
+6    1.25  False  1.50  3     0     0.00     60.00            0  1.25  0.87      2.44      43.07    52.77       95.83         69.03         46.17
+7    1.25  False  1.75  3     0     0.00     60.00            0  1.25  1.01      2.57      42.70    52.40       95.10         67.17         45.47
+8    1.25  False  2.00  3     0     0.00     60.00            0  1.25  1.15      2.72      42.60    52.60       95.20         67.77         45.83
+9    1.25   True  0.00  3     3     1.00     16.34            0  1.00  0.00      1.59      38.90    50.43       89.33         66.00          0.00
+10   1.25   True  0.25  3     3     1.00     19.46            0  1.00  0.00      1.59      39.47    51.10       90.57         68.00          0.00
+11   1.25   True  0.50  3     3     1.00     23.72            0  0.97  0.07      1.55      39.60    51.17       90.77         68.10          0.00
+12   1.25   True  0.75  3     2     0.67     59.09            0  0.92  0.14      1.48      39.90    53.63       93.53         71.57         14.20
+13   1.25   True  1.00  3     0     0.00     60.00            0  0.86  0.22      1.42      39.73    54.40       94.13         75.00         41.77
+14   1.25   True  1.25  3     0     0.00     60.00            0  0.80  0.31      1.38      38.03    52.20       90.23         74.87         41.57
+15   1.25   True  1.50  3     0     0.00     60.00            0  0.74  0.39      1.35      36.83    52.53       89.37         75.90         41.47
+16   1.25   True  1.75  3     0     0.00     60.00            0  0.68  0.47      1.33      36.67    53.07       89.73         78.47         38.83
+17   1.25   True  2.00  3     0     0.00     60.00            0  0.62  0.55      1.34      34.90    51.67       86.57         78.17         37.37
+18   1.50  False  0.00  5     5     1.00      5.97            0  1.50  0.00      2.39      33.98    37.42       71.40         46.06          0.02
+19   1.50  False  0.25  5     5     1.00      6.96            0  1.50  0.14      2.41      28.58    33.28       61.86         45.36          0.00
+20   1.50  False  0.50  5     5     1.00      9.80            0  1.50  0.29      2.45      36.56    41.50       78.06         51.56          0.00
+21   1.50  False  0.75  5     5     1.00      9.94            0  1.50  0.43      2.51      37.32    42.70       80.02         51.86          0.00
+22   1.50  False  1.00  5     5     1.00     13.35            1  1.50  0.58      2.58      40.18    46.68       86.86         57.26          8.22
+23   1.50  False  1.25  5     5     1.00     23.01            3  1.50  0.72      2.67      42.86    49.62       92.48         61.22         28.18
+24   1.50  False  1.50  5     1     0.20     60.00            1  1.50  0.87      2.77      43.60    50.60       94.20         63.34         45.78
+25   1.50  False  1.75  5     0     0.00     60.00            0  1.50  1.01      2.90      43.84    51.06       94.90         64.38         46.00
+26   1.50  False  2.00  5     0     0.00     60.00            0  1.50  1.15      3.03      42.78    50.18       92.96         64.42         46.14
+27   1.50   True  0.00  5     5     1.00     19.32            2  1.00  0.00      1.59      40.20    51.54       91.74         67.68          0.12
+28   1.50   True  0.25  5     5     1.00     18.47            1  1.00  0.00      1.59      38.94    50.44       89.38         66.94          0.00
+29   1.50   True  0.50  5     5     1.00     16.05            0  1.00  0.00      1.59      38.66    50.66       89.32         66.62          0.00
+30   1.50   True  0.75  5     5     1.00     17.47            0  0.98  0.06      1.56      38.00    49.42       87.42         65.04          6.90
+31   1.50   True  1.00  5     4     0.80     47.30            0  0.94  0.13      1.51      40.56    52.60       93.16         71.42          9.16
+32   1.50   True  1.25  5     2     0.40     60.00            0  0.89  0.21      1.46      40.64    53.28       93.92         74.38         25.54
+33   1.50   True  1.50  5     0     0.00     60.00            0  0.83  0.29      1.42      38.64    53.78       92.42         75.62         41.38
+34   1.50   True  1.75  5     0     0.00     60.00            0  0.78  0.37      1.38      38.10    52.30       90.40         75.98         40.96
+35   1.50   True  2.00  5     2     0.40     60.00            0  0.72  0.45      1.37      37.04    52.20       89.24         76.26         24.70
+
+recoveries: 11 of 83 collapsed runs; still collapsed at epoch 60 (val PGD < 10%): 76
+
+144 runs; collapses: 83
+sustained vs first-dip collapse rule agree (same verdict, date within 1.5 epoch): 0.965
+non-collapsed runs: min last-epoch val PGD-10 accuracy = 36.5
+
+per-family Cox model, hazard ~ k:
+  alpha 1.25 noclip: log-HR per unit k = -8.30 (se 2.23), p = 1.9e-04
+  alpha 1.25 clip  : log-HR per unit k = -11.99 (se 3.99), p = 2.7e-03
+  alpha 1.5 noclip: log-HR per unit k = -4.03 (se 0.62), p = 6.4e-11
+  alpha 1.5 clip  : log-HR per unit k = -2.07 (se 0.40), p = 1.6e-07
+
+clip vs noclip, log-rank stratified by k (strata with at least one collapse):
+  alpha 1.5, k in [0, 0.5]: p = 2.9e-05; median epoch noclip 7.1, clip 18.2
+  alpha 1.5, k in [0.75, 1.25]: p = 2.9e-06; median epoch noclip 15.6, clip 47.3
+  alpha 1.5, k in [1.5, 2]: p = 5.2e-01; median epoch noclip 60.0, clip 60.0
+  alpha 1.25, k in [0, 0.5]: p = 5.1e-04; median epoch noclip 10.2, clip 19.5
+  alpha 1.25, k in [0.75, 1.25]: p = 1.5e-02; median epoch noclip 46.2, clip 60.0
+
+identical perturbation law (projected, alpha 1.5, k in 0/0.25/0.5): log-rank p = 0.46
+
+Cox models on all runs (log-likelihood, higher is better):
+  ['delta_l2']: llf -382.1; delta_l2 +0.14 (p 4.4e-01)
+  ['m', 's']: llf -264.7; m +9.45 (p 7.8e-32), s -8.64 (p 4.5e-30)
+  ['m', 's', 'delta_l2']: llf -264.7; m +10.44 (p 8.2e-02), s -8.34 (p 2.4e-05), delta_l2 -0.65 (p 8.7e-01)
+
+logistic regression of 'collapsed by epoch 60':
+  ['delta_l2']: llf -98.1; const +0.29, delta_l2 +0.01
+  ['m', 's']: llf -29.7; const -9.08, m +13.26, s -13.32
+  50% boundary: s = -0.68 + 1.00 m
+  on z = m - s: llf -29.7; boundary z = 0.69
+saved C:\Users\antoine\Desktop\26-27\cours\01_Data_science_lab\A3_adversarial_robustness\repo\report\figures\fig_survival.pdf
+saved C:\Users\antoine\Desktop\26-27\cours\01_Data_science_lab\A3_adversarial_robustness\repo\report\figures\fig_time_to_co.pdf
+saved C:\Users\antoine\Desktop\26-27\cours\01_Data_science_lab\A3_adversarial_robustness\repo\report\figures\fig_mechanism.pdf
+saved C:\Users\antoine\Desktop\26-27\cours\01_Data_science_lab\A3_adversarial_robustness\repo\report\figures\fig_tradeoff.pdf
+saved C:\Users\antoine\Desktop\26-27\cours\01_Data_science_lab\A3_adversarial_robustness\repo\report\figures\fig_trajectories.pdf

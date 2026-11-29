@@ -1,0 +1,279 @@
+% First draft of the A3 report (catastrophic-overfitting experiment).
+% Figures and every number quoted here come from: python -m utils.co_figures  (report/figures/co_stats.txt)
+\documentclass[10pt,a4paper]{article}
+\usepackage[margin=2cm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{xcolor}
+\usepackage[hidelinks]{hyperref}
+\usepackage[font=small,labelfont=bf]{caption}
+\usepackage{enumitem}
+\usepackage[section]{placeins}
+\setlist{nosep,leftmargin=*}
+\newcommand{\todo}[1]{\textcolor{red}{[TODO: #1]}}
+\newcommand{\eps}{\varepsilon}
+\graphicspath{{figures/}}
+
+\begin{document}
+
+% ------------------------------------------------------------------ cover page
+\begin{titlepage}
+\centering
+\vspace*{4cm}
+{\Large DataLab -- Assignment 3: Adversarial robustness\par}
+\vspace{1cm}
+{\LARGE\bfseries Why does the random start prevent catastrophic overfitting?\par}
+\vspace{0.4cm}
+{\large Noise versus perturbation size in single-step adversarial training\par}
+\vspace{2cm}
+{\large Antoine Delacour \quad Gaspard Malhomme \quad Aaron Aidoudi\par}
+\vspace{0.5cm}
+{Master IASD, PSL -- December 2026\par}
+\vfill
+\end{titlepage}
+
+% ------------------------------------------------------------------ 1
+\section{Question and hypotheses}
+
+Single-step adversarial training (FGSM-AT) costs one extra gradient per batch, but it is prone to
+\emph{catastrophic overfitting} (CO): within a few iterations, the accuracy under multi-step PGD drops to
+almost zero while the accuracy under the training attack rises. Starting the step from a random point
+$x+u$, $u\sim\mathcal U[-k,k]^d$, delays or removes CO \cite{wong2020fast}. Two explanations of
+\emph{why} disagree:
+\begin{itemize}
+\item \textbf{H\textsubscript{size} (perturbation size).} The random start helps because the
+  projection on the $\eps$-ball shortens the effective perturbation; CO is driven by how large the
+  training perturbation is \cite{andriushchenko2020understanding}.
+\item \textbf{H\textsubscript{noise} (noise).} The noise that remains in the perturbation is what
+  protects; the projection erases part of it \cite{dejorge2022make}.
+\end{itemize}
+The two hypotheses make opposite predictions when the projection is removed: increasing $k$ then makes
+the perturbation \emph{larger}, which should precipitate CO under H\textsubscript{size} and delay it under
+H\textsubscript{noise}. We therefore vary the noise radius $k$ with and without the projection, at two
+step sizes $\alpha$, everything else fixed, and record \emph{when} each run collapses.
+
+% ------------------------------------------------------------------ 2
+\section{Method and protocol}
+
+\paragraph{Training attack.} For a training image $x$ with label $y$,
+$$
+\delta=\Pi\big(u+\alpha\,\mathrm{sign}\,\nabla_x\ell(x+u,y)\big),\qquad u\sim\mathcal U[-k,k]^d,
+$$
+then $x+\delta$ is clamped to $[0,1]^d$. With $\Pi$ the projection on the $\ell_\infty$ ball of radius
+$\eps$ this is FGSM-RS \cite{wong2020fast}; with $\Pi=\mathrm{id}$ it is N-FGSM \cite{dejorge2022make}. With
+projection and $k=0$ it is plain FGSM with step $\eps$.
+
+\paragraph{Grid.} $\eps=0.03$; $k\in\{0,0.25,\dots,2\}\,\eps$ (9 values) $\times$ projection on/off
+$\times$ $\alpha\in\{1.25,1.5\}\,\eps$. Five seeds per cell for $\alpha=1.5\eps$ and three for
+$\alpha=1.25\eps$: 144 runs of 60 epochs. The seed fixes the initialisation and the mini-batch order and
+is shared by all cells, so comparisons between cells are paired. A 36-run pilot (30 epochs, two seeds)
+was used to choose $\alpha$ and is not analysed here. A second grid of 57 runs, designed and pre-registered
+after the analysis of the first one, tests its conclusion out of sample (Section~\ref{sec:prereg}).
+
+\paragraph{Training.} CIFAR-10, 45\,000 training images and 5\,000 held-out validation images (fixed
+split), random crop and flip; ResNet-18 of width 32 (2.8\,M parameters); SGD with momentum 0.9, weight
+decay $5\cdot10^{-4}$, batch 128, \textbf{constant} learning rate 0.05. We chose a constant rate on
+purpose: cyclic schedules are known to delay CO \cite{wong2020fast}, which would mix the effect of the
+schedule with that of the noise. The 144 runs took about 50 GPU-hours on the Polytechnique teaching
+cluster.
+
+\paragraph{Monitoring and definition of CO.} Every 50 iterations (1/7 epoch) a probe on 256 fixed
+validation images measures clean accuracy, accuracy under the training attack, accuracy under PGD-5
+($\ell_\infty$, $\eps$), and the gradient alignment of \cite{andriushchenko2020understanding} (cosine
+between input gradients at $x$ and at a random point of the $\eps$-box). A run \emph{collapses} at the
+first probe where its PGD-5 accuracy falls below half of its running maximum (once that maximum exceeds
+15\,\%) and stays there for at least one epoch. The online rule without the one-epoch condition gives the
+same verdict for 143 of 144 runs; the only difference is a dip that recovered within one epoch. Runs
+that do not collapse are censored at epoch 60.
+
+\paragraph{Final evaluation.} We keep the checkpoint with the best PGD-10 accuracy on 1\,000 validation
+images and evaluate it on 1\,000 \emph{other} validation images with APGD-CE \cite{croce2020reliable}
+(100 iterations) for $\ell_\infty$ ($\eps=0.03$) and $\ell_2$ ($\eps=0.5$), as on the course platform; the
+score is the sum of the two accuracies. Our models are deterministic, so no EOT is needed.
+
+\paragraph{Statistics.} Time to CO is analysed as survival data: Kaplan--Meier curves, Cox proportional
+hazards models and log-rank tests stratified by $k$. With 3 to 5 seeds per cell, single cells are
+noisy; we draw conclusions from trends across $k$.
+
+\paragraph{Decomposition of the perturbation.} Per coordinate, write $\delta_i/\eps$ as a component
+along $\mathrm{sign}\,\nabla_i\ell$ with mean $m$ plus noise with standard deviation $s$. Without
+projection $m=\alpha/\eps$ and $s=k/(\sqrt3\,\eps)$. With projection both shrink as $k$ grows: for
+$\alpha=1.5\eps$, all coordinates saturate at $\pm\eps$ up to $k=0.5\eps$ (the perturbation is then exactly
+the FGSM perturbation), and at $k=2\eps$, $m=0.72$ and $s=0.45$. The $\ell_2$ norm of $\delta$ measured
+during training matches these values to within 5\,\% (the gap is the $[0,1]$ clamp).
+
+% ------------------------------------------------------------------ 3
+\section{Results}
+
+\paragraph{Sanity checks.} All 144 runs completed. Every run counted as non-collapsed ends with at least
+36.5\,\% PGD-10 accuracy, so no collapse was missed. APGD accuracy of the selected checkpoints is on average
+3.6 points below their PGD-10 validation accuracy (correlation 0.91), as expected for a stronger attack.
+CO is abrupt (Figure~\ref{fig:traj}): the gradient alignment stays near 0.97 and then drops to 0.17 within
+a median of 0.28 epoch around the collapse; it is a simultaneous marker, not an early warning, at this
+time resolution. Runs that never collapse keep an alignment of $0.95\pm0.01$.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{fig_trajectories}
+\caption{Three runs at $\alpha=1.5\eps$ (seed 0, seed 1, seed 0). Top: probe accuracies (256 images).
+Bottom: gradient alignment. Vertical line: detected collapse. Left: FGSM never recovers. Middle: at
+$k=1.25\eps$ without projection, the collapse lasts about two epochs. Right: at $k=2\eps$, no collapse.}
+\label{fig:traj}
+\end{figure}
+
+\paragraph{The noise delays and then suppresses CO, with or without projection.} In all four families,
+the hazard of CO decreases with $k$ (Figure~\ref{fig:time}; Cox log-hazard ratio per
+unit of $k/\eps$: $-4.0$, $p=6\cdot10^{-11}$ without projection and $-2.1$, $p=2\cdot10^{-7}$ with
+projection at $\alpha=1.5\eps$; $-8.3$ and $-12.0$, $p\le3\cdot10^{-3}$, at $\alpha=1.25\eps$). Without
+projection at $\alpha=1.5\eps$, the median epoch of collapse goes from 6.0 at $k=0$ to 23.0 at
+$k=1.25\eps$; one run of five collapses at $1.5\eps$ and none of ten at $k\ge1.75\eps$. Over the same range,
+the mean $\lVert\delta\rVert_2$ \emph{increases} by 27\,\%. A larger perturbation that contains more noise
+collapses later: this contradicts H\textsubscript{size} as a complete explanation and supports
+H\textsubscript{noise}.
+
+% Survival curves (figures/fig_survival.pdf) removed for space: same information as Figure 3.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{fig_time_to_co}
+\caption{Epoch of collapse of every run against $k$; ``none'' = no collapse within 60 epochs. Lines join
+the medians (runs without collapse counted as 60).}
+\label{fig:time}
+\end{figure}
+
+\paragraph{The projection helps when the noise is small, by shortening the step.} For $k\le0.5\eps$ the
+projected runs collapse later (median epoch 18.2 against 7.1 at $\alpha=1.5\eps$, log-rank
+$p=3\cdot10^{-5}$; 19.5 against 10.2 at $1.25\eps$, $p=5\cdot10^{-4}$). In this range the projection only
+caps the gradient-aligned step at $\eps$ instead of $\alpha$: the size of the step does matter. A built-in
+control isolates the other role of the random start, moving the point where the gradient is evaluated:
+with projection at $\alpha=1.5\eps$ and $k\in\{0,0.25,0.5\}\eps$, the perturbation has exactly the FGSM
+distribution but its gradient is taken at $x+u$. The three collapse-time distributions do not differ
+(log-rank $p=0.46$). Randomising the evaluation point alone (up to $\eps/2$) does not protect; noise must
+remain in $\delta$. Between $0.75\eps$ and $1.25\eps$ the projection still delays CO (median 47.3 against
+15.6 epochs at $\alpha=1.5\eps$, $p=3\cdot10^{-6}$). Above $1.5\eps$ both variants rarely collapse. The two
+late collapses with projection at $k=2\eps$ (epochs 43 and 47, against 0/5 at $1.5\eps$ and $1.75\eps$) are
+not significant (Fisher $p=0.44$).
+
+\paragraph{One quantity orders all configurations.} Figure~\ref{fig:mech}a shows that the norm of the
+perturbation does not predict CO: the projected family collapses at smaller norms than the non-projected
+family, and within each family the trend goes in opposite directions. A logistic model of ``collapsed by
+epoch 60'' on $\lVert\delta\rVert_2$ has no predictive power (log-likelihood $-98.1$, coefficient
+$p=0.98$), whereas a model on $(m,s)$ reaches $-29.7$, with coefficients that are equal and opposite
+($+13.3$ and $-13.3$). The risk of CO thus depends on $m-s$, the gradient-aligned step minus the noise
+level. All four families fall on one curve, with a 50\,\% boundary at $m-s\approx0.69$
+(Figure~\ref{fig:mech}b). The only outlier is the projected $k=2\eps$ cell discussed above. This
+regularity was found after looking at the data, on 36 cells in which $m$ and $s$ were not varied
+independently, so we tested it on new runs.
+
+\paragraph{Pre-registered out-of-sample test.}\label{sec:prereg} Without projection, $m=\alpha/\eps$ and
+$s=k/(\sqrt3\eps)$ can be set independently. We chose four step sizes absent from the first grid,
+$m\in\{0.75,1,1.75,2\}$, and for each one five noise levels placing $m-s$ at $0.39$, $0.54$, $0.69$, $0.84$
+and $0.99$ (only four for $m=0.75$, where $s\ge0$ caps $m-s$ at 0.75). That gives 19 cells and 3 seeds, 57
+runs. Before launching, we wrote down the rule (frozen, not refitted) and three predictions. The results
+(Figure~\ref{fig:decouple}) are:
+\begin{itemize}
+\item \textbf{Cells far from the boundary behave as predicted.} The 6 cells with $m-s\ge0.84$ all have at
+  least 2/3 runs collapsing, and the 8 cells with $m-s\le0.54$ all have at most 1/3.
+\item \textbf{The frozen rule classifies 86\,\% of the runs correctly} (49 of 57; the predicted threshold
+  was 80\,\%). For $m=1$, $1.75$ and $2$, the curves cross 50\,\% between $m-s=0.54$ and $0.84$, as
+  predicted. Yet $m$ ranges over a factor of two and the noise over $s=0.01$ to $1.61$.
+\item \textbf{The rule fails for small steps.} At $m=0.75$, no run collapses, not even plain FGSM
+  ($s=0$, $m-s=0.75$, predicted collapse rate 0.7). CO therefore needs both $m-s\gtrsim0.7$ \emph{and} a
+  large enough step: the floor lies between $0.75\eps$ and $0.92\eps$, the smallest step that collapsed
+  in the first grid.
+\end{itemize}
+Two features of the first grid reappear. Near the boundary, collapse is often transient: 6 of the 13
+collapses at $m-s\in\{0.69,0.84\}$ end the run with more than 43\,\% PGD-10 accuracy. At very large noise, a single late collapse occurs ($m=2$, $s=1.61$, epoch 53),
+like the projected $k=2\eps$ cell. The best cell of this grid ($m=1$, $s=0.61$) scores 94.7 on average.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{fig_mechanism}
+\caption{Fraction of runs collapsed by epoch 60, one point per cell. (a) Against the mean $\ell_2$ norm of
+the training perturbation (relative to the FGSM norm $\eps\sqrt d$). (b) Against $m-s$, mean
+gradient-aligned step minus noise standard deviation, per coordinate in units of $\eps$. Grey: logistic
+fit.}
+\label{fig:mech}
+\end{figure}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.62\linewidth]{fig_decouple}
+\caption{Pre-registered test, no projection, 3 seeds per point. Fraction of runs collapsed by epoch 60,
+against $m-s$, one curve per step $m$ (small horizontal offsets separate overlapping points). Grey: the
+rule fitted on the first grid, frozen before these runs.}
+\label{fig:decouple}
+\end{figure}
+
+\paragraph{Robustness of the selected models.} Figure~\ref{fig:trade} reports the APGD evaluation of
+the best checkpoints. The best cell is N-FGSM with $\alpha=1.25\eps$ and $k=1.25\eps$: score 96.3
+($\ell_\infty$ 43.4\,\%, $\ell_2$ 52.9\,\%, clean 68.6\,\%). Projection buys 7 to 12 points of clean
+accuracy at large $k$ but costs $\ell_\infty$ robustness (34.9--37.0\,\% at $k=2\eps$), because it shrinks
+the aligned step ($m=0.62$--$0.72$): the training attack becomes weaker. Without projection, large noise
+removes CO \emph{and} keeps the full-strength step. Two caveats. First, the checkpoint selection hides CO
+in the score: collapsed cells still score 62--92 because their best checkpoint predates the collapse,
+while the last checkpoint of 70 of the 83 collapsed runs scores exactly 0. Second, CO is sometimes transient: 11 of the 83 collapses
+recover to at least 75\,\% of the pre-collapse PGD accuracy, mostly near the boundary (3 of 5 at
+$k=1.25\eps$ without projection). Far from the boundary, collapse is permanent (76 runs are still collapsed
+at epoch 60).
+
+\paragraph{Submitted model and calibration.}
+The model submitted to the platform is a separate baseline, not one of the 144 runs: the same ResNet-18 (width 32) trained for 30 epochs with FGSM-RS ($k=\eps$, $\alpha=1.25\eps$, projection) under a one-cycle triangular learning rate (peak 0.05, decay to 0), with the checkpoint selected as above. Over three seeds it scores $100.6\pm0.3$ on 2,000 other validation images (clean $78.6\pm0.9$, $\ell_\infty$ $42.4\pm0.4$, $\ell_2$ $58.1\pm0.7$). The deposited checkpoint (seed 0) scores 100.4 on the platform test split (clean 78.7, $\ell_\infty$ 42.5, $\ell_2$ 57.9). Our local APGD-CE evaluation was calibrated against the platform on the starter model (local 31.10, platform 31.23). The best cell of the grid scores 96.3; the two numbers differ in schedule (constant versus triangular), training length (60 versus 30 epochs) and evaluation images, so we do not attribute the gap to a single factor.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{fig_tradeoff}
+\caption{APGD-CE evaluation of the selected checkpoints on 1\,000 held-out images: mean over seeds
+(lines) and min--max range (bands).}
+\label{fig:trade}
+\end{figure}
+
+% ------------------------------------------------------------------ 4
+\section{Discussion, limits and next experiments}
+\label{sec:next}
+
+\paragraph{What the experiment supports.} The random start prevents CO mainly through the noise left in
+the perturbation, not by making it smaller. Removing the projection makes the perturbation larger, yet
+more noise still means later collapse. The size of the gradient-aligned step also matters: this is why
+the projection helps at small $k$, and why it hurts robustness at large $k$. Both effects are summarised
+by the margin $m-s$. Found post hoc, this rule then predicted 86\,\% of 57 new runs, at steps it had
+never seen. It holds only above a minimum step between $0.75\eps$ and $0.92\eps$; below it, we saw no
+collapse.
+
+\paragraph{Limits.} One dataset, one architecture, one $\eps$. A constant learning rate (the submitted
+model uses a cyclic schedule, under which CO is rarer). 3 to 5 seeds per cell. A 60-epoch horizon, which
+censors late collapses. $m$ and $s$ are computed analytically and ignore the $[0,1]$ clamp. The CO
+detection relies on 256-image probes; applying the same rule to the epoch-level PGD-10 evaluation on
+1\,000 images gives the same verdict for 142 of 144 runs, with collapse dates within 0.4 epoch on average.
+
+\paragraph{Proposed experiments.}
+\begin{enumerate}
+\item \textbf{Locate the step floor.} Repeat plain FGSM and $m-s=0.84$ for $m\in\{0.8,0.85,0.9\}$.
+\item \textbf{Where the noise acts.} Take the gradient at $x$ instead of $x+u$ and add the noise
+  afterwards. If CO times are unchanged, the evaluation point plays no role, which extends our control
+  beyond $k\le\eps/2$.
+\item \textbf{Settle the boundary cells.} Use seeds 5 to 9 for the projected $k\in\{1.5,1.75,2\}\eps$
+  cells, and resume 10 non-collapsed runs to 100 epochs from their saved state (exact resume is
+  implemented).
+\item \textbf{Learning-rate schedule.} Repeat a slice of the grid ($k\in\{0,0.5,1,1.5\}\eps$, both
+  variants) with the cyclic schedule of the submitted model, to measure how far it moves the boundary.
+\item \textbf{Inside the collapse.} We kept fp16 checkpoints just before, at and one epoch after each
+  collapse (83 runs). Measuring local linearity and curvature on them would test the explanation of
+  CO by gradient misalignment.
+\end{enumerate}
+
+\begin{thebibliography}{9}\small
+\bibitem{wong2020fast} E.~Wong, L.~Rice, J.~Z.~Kolter. Fast is better than free: revisiting adversarial
+  training. \emph{ICLR}, 2020.
+\bibitem{andriushchenko2020understanding} M.~Andriushchenko, N.~Flammarion. Understanding and improving
+  fast adversarial training. \emph{NeurIPS}, 2020.
+\bibitem{dejorge2022make} P.~de~Jorge, A.~Bibi, R.~Volpi, A.~Sanyal, P.~Torr, G.~Rogez, P.~K.~Dokania.
+  Make some noise: reliable and efficient single-step adversarial training. \emph{NeurIPS}, 2022.
+\bibitem{croce2020reliable} F.~Croce, M.~Hein. Reliable evaluation of adversarial robustness with an
+  ensemble of diverse parameter-free attacks. \emph{ICML}, 2020.
+\end{thebibliography}
+
+\end{document}
