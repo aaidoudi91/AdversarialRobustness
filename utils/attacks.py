@@ -53,13 +53,22 @@ def _random_start(x: torch.Tensor, eps: float, norm: str) -> torch.Tensor:
     return (x + delta).clamp(0.0, 1.0)
 
 
-def fgsm(model, x, y, eps: float, random_start: bool = False, alpha: float | None = None):
-    """Linf one-step attack; with random_start it is FGSM-RS (alpha defaults to 1.25 * eps)."""
+def fgsm(model, x, y, eps: float, random_start: bool = False, alpha: float | None = None,
+         k: float | None = None, clip: bool = True):
+    """Linf one-step attack; with random_start it is FGSM-RS (alpha defaults to 1.25 * eps).
+
+    k is the radius of the uniform random start (default eps). clip=False skips the projection onto
+    the eps-ball (N-FGSM, de Jorge et al. 2022): the perturbation can reach k + alpha, and only the
+    [0, 1] box is enforced. The defaults reproduce the original FGSM-RS exactly."""
     if random_start:
         alpha = 1.25 * eps if alpha is None else alpha
-        x0 = _random_start(x, eps, "linf")
-        return project(x0 + alpha * _grad(model, x0, y).sign(), x, eps, "linf").detach()
-    return project(x + eps * _grad(model, x, y).sign(), x, eps, "linf").detach()
+        x0 = _random_start(x, eps if k is None else k, "linf")
+        x_adv = x0 + alpha * _grad(model, x0, y).sign()
+        out = project(x_adv, x, eps, "linf") if clip else x_adv.clamp(0.0, 1.0)
+        return out.detach()
+    alpha = eps if alpha is None else alpha
+    x_adv = x + alpha * _grad(model, x, y).sign()
+    return (project(x_adv, x, eps, "linf") if clip else x_adv.clamp(0.0, 1.0)).detach()
 
 
 def pgd(model, x, y, eps: float, norm: str = "linf", steps: int = 10, alpha: float | None = None,
