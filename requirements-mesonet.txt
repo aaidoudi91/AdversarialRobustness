@@ -1,8 +1,0 @@
-# Reproduces the existing DataLab Juliet demo environment (Python 3.9.25).
-# For another Python/CUDA version, use requirements.txt and a compatible official PyTorch build.
---extra-index-url https://download.pytorch.org/whl/cu117
-torch==2.0.1+cu117
-torchvision==0.15.2+cu117
-numpy==1.26.4
-pillow
-tqdm
