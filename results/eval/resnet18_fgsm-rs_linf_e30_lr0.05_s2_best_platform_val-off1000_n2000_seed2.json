@@ -1,0 +1,82 @@
+{
+  "data": {
+    "hash": "5c8eec18b897",
+    "offset": 1000,
+    "split": "val",
+    "split_seed": 0,
+    "val_size": 5000
+  },
+  "libs": {
+    "torchattacks": "3.5.1"
+  },
+  "meta": {
+    "argv": [
+      "/kaggle/working/masteriasd-datalab-project-a3-group-26/utils/sweep.py",
+      "--arch",
+      "resnet18",
+      "--objectives",
+      "fgsm-rs",
+      "--seeds",
+      "0",
+      "1",
+      "2",
+      "--epochs",
+      "30",
+      "--eval-n",
+      "2000"
+    ],
+    "config": {
+      "checkpoint": "/kaggle/working/masteriasd-datalab-project-a3-group-26/checkpoints/resnet18_fgsm-rs_linf_e30_lr0.05_s2/best.pth",
+      "n": 2000,
+      "protocol": "platform"
+    },
+    "device": "cuda",
+    "git": {
+      "commit": "92c74082093c687beab20174d8e39d2bb754ef18",
+      "dirty": false
+    },
+    "numpy": "2.1.3",
+    "platform": "Linux-6.18.55+-x86_64-with-glibc2.39",
+    "python": "3.13.16",
+    "seed": 2,
+    "timestamp_utc": "2026-11-28T18:15:53Z",
+    "torch": "2.11.0+cu130",
+    "torch_cuda": "13.0"
+  },
+  "results": {
+    "attacks": {
+      "l2": {
+        "accuracy": 60.9,
+        "attack": "apgd-ce",
+        "eot_iter": 5,
+        "eps": 0.5,
+        "n": 2000,
+        "restarts": 1,
+        "seconds": 822.9513800144196,
+        "sem": 1.0914167834963955,
+        "steps": 100,
+        "violation": 1.1920928955078125e-07
+      },
+      "linf": {
+        "accuracy": 44.75,
+        "attack": "apgd-ce",
+        "eot_iter": 5,
+        "eps": 0.03,
+        "n": 2000,
+        "restarts": 1,
+        "seconds": 824.5648512840271,
+        "sem": 1.1121318125943092,
+        "steps": 100,
+        "violation": 1.862645149230957e-09
+      }
+    },
+    "n_draws": 5,
+    "natural": {
+      "accuracy": 82.55,
+      "n": 2000,
+      "sem": 0.84888695038107
+    },
+    "protocol": "platform",
+    "score_sum": 105.65
+  }
+}
