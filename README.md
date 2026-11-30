@@ -17,6 +17,8 @@ Single-step adversarial training is fast, but its robustness to multi-step attac
 
 Means over three seeds. The score sums the two attacked accuracies. APGD-CE uses 100 iterations and budgets of 0.03 (ℓ∞) and 0.5 (ℓ₂). Checkpoints are selected by PGD-10 on 1,000 validation images and evaluated on 1,000 separate validation images.
 
+![Collapse fraction by perturbation norm and by gradient-aligned step minus noise](report/figures/fig_mechanism.png)
+
 [Full report](report/report.pdf) · [Main-grid results](results/co/co_configs.csv) · [Confirmation results](results/co/decouple_cells.csv) · [Pre-registration](report/prereg_decouple.md)
 
 ## Implementation
