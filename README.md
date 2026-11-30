@@ -2,6 +2,8 @@
 
 Single-step adversarial training is fast, but its robustness to multi-step attacks can collapse within a fraction of an epoch. We varied the random-start radius and the projection onto the perturbation budget in FGSM-RS and N-FGSM, using CIFAR-10 and a width-32 PreAct ResNet-18. The study measures how the gradient-aligned step and the noise retained in the perturbation affect collapse.
 
+> **Report:** The complete experimental protocol, baseline benchmarks, and statistical analyses are available in [`report.pdf`](report.pdf).
+
 ## Key results
 
 - **Noise delayed collapse even as perturbations grew.** Without projection, at a step size of 1.5 ε, the median collapse time rose from 6.0 epochs at zero noise to 23.0 at a radius of 1.25 ε. At radii of 1.75–2 ε, none of 10 runs collapsed within 60 epochs.
@@ -15,9 +17,7 @@ Single-step adversarial training is fast, but its robustness to multi-step attac
 
 Means over three seeds. The score sums the two attacked accuracies. APGD-CE uses 100 iterations and budgets of 0.03 (ℓ∞) and 0.5 (ℓ₂). Checkpoints are selected by PGD-10 on 1,000 validation images and evaluated on 1,000 separate validation images.
 
-![Collapse fraction by perturbation norm and by gradient-aligned step minus noise](report/figures/fig_mechanism.png)
-
-[Main-grid results](results/co/co_configs.csv) · [Confirmation results](results/co/decouple_cells.csv) · [Pre-registration](report/prereg_decouple.md)
+[Full report](report.pdf) · [Main-grid results](results/co/co_configs.csv) · [Confirmation results](results/co/decouple_cells.csv) · [Pre-registration](report/prereg_decouple.md)
 
 ## Implementation
 
@@ -71,9 +71,14 @@ The study uses one dataset, one architecture, and one ℓ∞ training budget. Th
 
 ## Context
 
-**Authors** — Antoine Delacour, Gaspard Malhomme, Aaron Aidoudi.
+**Authors**: Antoine Delacour, Gaspard Malhomme, Aaron Aidoudi.
 
 Project for the Data Science Lab course, M2 IASD, Université PSL. Supervised by Alexandre Vérine.
 
 
-The study builds on Wong, Rice & Kolter, *Fast is better than free* (ICLR 2020), Andriushchenko & Flammarion, *Understanding and improving fast adversarial training* (NeurIPS 2020), and de Jorge et al., *Make some noise* (NeurIPS 2022). Evaluation uses APGD-CE from Croce & Hein (ICML 2020).
+**References**: This work builds upon the following foundational papers in adversarial training and robustness evaluation:
+
+- **Wong, E., Rice, L., & Kolter, J. Z. (2020).** *Fast is better than free: Revisiting adversarial training.* International Conference on Learning Representations (ICLR).
+- **Andriushchenko, M., & Flammarion, N. (2020).** *Understanding and improving fast adversarial training.* Advances in Neural Information Processing Systems (NeurIPS).
+- **de Jorge, P., Bibi, A., Volpi, R., Sanyal, A., Torr, P., Rogez, G., & Dokania, P. K. (2022).** *Make some noise: Reliable and efficient single-step adversarial training.* Advances in Neural Information Processing Systems (NeurIPS).
+- **Croce, F., & Hein, M. (2020).** *Reliable evaluation of adversarial robustness with an ensemble of diverse parameter-free attacks.* International Conference on Machine Learning (ICML).
