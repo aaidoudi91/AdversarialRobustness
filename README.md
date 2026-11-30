@@ -2,7 +2,7 @@
 
 Single-step adversarial training is fast, but its robustness to multi-step attacks can collapse within a fraction of an epoch. We varied the random-start radius and the projection onto the perturbation budget in FGSM-RS and N-FGSM, using CIFAR-10 and a width-32 PreAct ResNet-18. The study measures how the gradient-aligned step and the noise retained in the perturbation affect collapse.
 
-> **Report:** The complete experimental protocol, baseline benchmarks, and statistical analyses are available in [`report.pdf`](report.pdf).
+> **Report:** The complete experimental protocol, baseline benchmarks, and statistical analyses are available in [`report/report.pdf`](report/report.pdf).
 
 ## Key results
 
@@ -17,7 +17,7 @@ Single-step adversarial training is fast, but its robustness to multi-step attac
 
 Means over three seeds. The score sums the two attacked accuracies. APGD-CE uses 100 iterations and budgets of 0.03 (ℓ∞) and 0.5 (ℓ₂). Checkpoints are selected by PGD-10 on 1,000 validation images and evaluated on 1,000 separate validation images.
 
-[Full report](report.pdf) · [Main-grid results](results/co/co_configs.csv) · [Confirmation results](results/co/decouple_cells.csv) · [Pre-registration](report/prereg_decouple.md)
+[Full report](report/report.pdf) · [Main-grid results](results/co/co_configs.csv) · [Confirmation results](results/co/decouple_cells.csv) · [Pre-registration](report/prereg_decouple.md)
 
 ## Implementation
 
